@@ -251,7 +251,6 @@ function pushEntry(e){
 function addEntry(e){entries.push(e);render()}
 function removeEntry(id){
   const e=entries.find(x=>x.id===id);if(!e)return;
-  if(!e.pending&&!db){toast('Can’t delete right now. Try again in a bit.');return}
   entries=entries.filter(x=>x.id!==id);openId=null;render();
   if(db&&!e.pending)db.doc('entries/'+id).delete().catch(()=>{entries.push(e);render();toast('Couldn’t delete. Try again.')});
 }

@@ -1,0 +1,13 @@
+{
+  "name": "Kids Bank",
+  "short_name": "Kids Bank",
+  "description": "A piggy bank for Lincoln, Leah and Lyla: add money, log what was spent, see each balance.",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1677ff",
+  "theme_color": "#1677ff",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kids Bank</title>
+<meta name="description" content="A piggy bank for Lincoln, Leah and Lyla: add money, log what was spent, see each balance.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kids Bank">
+<meta name="theme-color" content="#1677ff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--kc:#1677ff;
+--bg:light-dark(#eef5ff,#0b1630);--card:light-dark(#ffffff,#13224a);--ink:light-dark(#10213f,#eef3ff);--soft:light-dark(#5b6b88,#a9b7d6);
+--line:light-dark(#dbe6f7,#24376a);
+--add:#16a34a;--addbg:light-dark(#e3f8ea,#103b25);
+--spend:#ef4f5f;--spendbg:light-dark(#ffe8ea,#4a1a22);
+--coin:#ffc928}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 Fredoka,ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow-x:clip;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
+[hidden]{display:none!important}
+
+.top{background:var(--kc);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 70px;position:relative;overflow:hidden;transition:background .25s}
+.top::before,.top::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.1)}
+.top::before{width:260px;height:260px;right:-80px;top:-90px}
+.top::after{width:180px;height:180px;left:-60px;bottom:-70px}
+.wrap{max-width:560px;margin:0 auto;position:relative;z-index:1}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.date{font-size:15px;opacity:.9}
+.gear{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:14px;width:44px;height:44px;display:grid;place-items:center}
+.gear svg{width:24px;height:24px}
+.kids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.kid{border:0;border-radius:16px;padding:8px 6px;background:rgba(255,255,255,.16);color:#fff;text-align:center;min-height:56px;line-height:1.15}
+.kid b{display:block;font-size:17px;font-weight:700}
+.kid small{font-size:14px;opacity:.9;font-variant-numeric:tabular-nums}
+.kid.on{background:#fff;color:var(--kc)}
+h1{margin:16px 0 0;font-size:26px;font-weight:700;line-height:1.1}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 130px;align-items:center;gap:8px;margin-top:6px}
+.lbl{font-size:16px;opacity:.9}
+.bal{font-size:clamp(46px,14vw,70px);font-weight:700;line-height:1;letter-spacing:-1px;margin-top:4px;font-variant-numeric:tabular-nums}
+.bal.neg{color:#ffd1d6}
+.sub{margin-top:8px;font-size:15px;opacity:.92}
+.pig{width:130px;height:auto;display:block}
+.pig.wiggle{animation:wig .6s ease}
+@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}60%{transform:rotate(6deg)}}
+
+.acts{max-width:560px;margin:-46px auto 0;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;position:relative;z-index:2}
+.big{border:0;border-radius:22px;padding:18px 10px;font-size:20px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 8px 20px rgba(16,33,63,.18);color:#fff;min-height:92px;transition:transform .1s}
+.big:active{transform:scale(.97)}
+.big span{font-size:30px;line-height:1}
+.big.add{background:var(--add)}.big.spend{background:var(--spend)}
+
+main{max-width:560px;margin:0 auto;padding:22px 16px 40px}
+h2{font-size:20px;margin:6px 0 10px;font-weight:600}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border-radius:18px;padding:12px 14px;border:2px solid var(--line)}
+.stat b{display:block;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat small{color:var(--soft);font-size:14px}
+.stat.in b{color:var(--add)}.stat.out b{color:var(--spend)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.row{background:var(--card);border-radius:18px;border:2px solid var(--line);display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;width:100%;text-align:left}
+.ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;font-weight:700}
+.row.a .ico{background:var(--addbg);color:var(--add)}.row.s .ico{background:var(--spendbg);color:var(--spend)}
+.what{font-weight:600;overflow-wrap:anywhere;line-height:1.25}
+.when{color:var(--soft);font-size:14px}
+.amt{font-weight:700;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row.a .amt{color:var(--add)}.row.s .amt{color:var(--spend)}
+.rowx{display:none;grid-column:1/-1;justify-content:flex-end;gap:8px;padding-top:4px}
+.row.open .rowx{display:flex}
+.mini{border:2px solid var(--line);background:transparent;border-radius:12px;padding:8px 14px;min-height:44px;font-weight:600}
+.mini.del{background:var(--spend);border-color:var(--spend);color:#fff}
+.empty{text-align:center;color:var(--soft);padding:26px 10px;background:var(--card);border-radius:18px;border:2px dashed var(--line)}
+.note{color:var(--soft);font-size:13px;text-align:center;margin-top:22px}
+
+.scrim{position:fixed;inset:0;background:rgba(5,15,40,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--card);border-radius:26px 26px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -10px 30px rgba(0,0,0,.2);max-height:92vh;overflow:auto}
+.sheet.on{transform:none}
+.sheet h3{margin:0 0 12px;font-size:23px;display:flex;align-items:center;gap:10px}
+.sheet h3 i{font-style:normal;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff}
+.sheet.add h3 i{background:var(--add)}.sheet.spend h3 i{background:var(--spend)}
+.money{display:flex;align-items:center;border:3px solid var(--line);border-radius:18px;padding:4px 14px;background:var(--bg)}
+.money:focus-within{border-color:var(--kc)}
+.money span{font-size:34px;font-weight:700;color:var(--soft)}
+.money input{border:0;background:transparent;font-size:40px;font-weight:700;width:100%;padding:6px;outline:none;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{border:2px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 16px;min-height:44px;font-weight:600}
+label.f{display:block;font-weight:600;margin:6px 0}
+.txt{width:100%;border:3px solid var(--line);border-radius:16px;padding:12px 14px;font-size:17px;background:var(--bg);outline:none}
+.txt:focus{border-color:var(--kc)}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sugg button{border:0;background:var(--bg);border-radius:999px;padding:6px 12px;min-height:36px;font-size:15px;color:var(--soft)}
+.warn{color:var(--spend);font-size:15px;min-height:22px;margin-top:8px}
+.sbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;margin-top:8px}
+.go{border:0;border-radius:18px;padding:16px;font-size:20px;font-weight:700;color:#fff;min-height:58px;background:var(--kc)}
+.sheet.add .go{background:var(--add)}.sheet.spend .go{background:var(--spend)}
+.go:disabled{opacity:.45}
+.cancel{border:2px solid var(--line);background:transparent;border-radius:18px;font-weight:600;min-height:58px}
+.code{font-size:30px;font-weight:700;letter-spacing:2px;text-align:center;background:var(--bg);border-radius:16px;padding:12px;margin:8px 0 12px;font-variant-numeric:tabular-nums;user-select:all}
+.help{color:var(--soft);font-size:15px;margin:0 0 10px}
+
+/* first open */
+.setup{position:fixed;inset:0;z-index:40;background:#1677ff;color:#fff;display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
+.setup .in{max-width:420px;width:100%;text-align:center}
+.setup h2{font-size:34px;margin:6px 0 4px}
+.setup p{margin:0 0 18px;opacity:.92}
+.setup .pig{width:170px;margin:0 auto}
+.setup .start{width:100%;border:0;border-radius:18px;background:#fff;color:#1677ff;font-weight:700;font-size:20px;min-height:60px}
+.setup .or{margin:16px 0 8px;opacity:.85;font-size:15px}
+.setup .join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.setup .join input{border:0;border-radius:16px;padding:12px 14px;font-size:18px;text-transform:uppercase;letter-spacing:1px;color:#10213f;background:#fff}
+.setup .join button{border:2px solid #fff;background:transparent;color:#fff;border-radius:16px;font-weight:700;padding:0 16px;min-height:52px}
+.setup .err{min-height:22px;margin-top:10px;color:#ffe1e5;font-size:15px}
+
+.coinfx{position:fixed;z-index:20;width:34px;height:34px;border-radius:50%;background:var(--coin);border:3px solid #e8a800;pointer-events:none;display:grid;place-items:center;font-weight:700;color:#9a6a00;font-size:18px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#10213f;color:#fff;padding:12px 18px;border-radius:16px;opacity:0;transition:.25s;z-index:50;font-weight:600;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="pigart" viewBox="0 0 200 170">
+    <ellipse cx="100" cy="160" rx="62" ry="7" fill="rgba(0,0,0,.18)"/>
+    <rect x="58" y="118" width="20" height="36" rx="9" fill="#f77fa6"/>
+    <rect x="122" y="118" width="20" height="36" rx="9" fill="#f77fa6"/>
+    <path d="M160 92c18-4 22 12 12 16" fill="none" stroke="#f77fa6" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="100" cy="92" rx="66" ry="52" fill="#ff9cbe"/>
+    <path d="M56 52 46 22l32 18z" fill="#f77fa6"/>
+    <path d="M58 50 52 32l18 12z" fill="#ffc6da"/>
+    <ellipse cx="40" cy="100" rx="20" ry="16" fill="#f77fa6"/>
+    <circle cx="34" cy="100" r="3.6" fill="#b23a63"/><circle cx="46" cy="100" r="3.6" fill="#b23a63"/>
+    <circle cx="68" cy="78" r="6" fill="#10213f"/><circle cx="70" cy="76" r="2" fill="#fff"/>
+    <ellipse cx="74" cy="98" rx="9" ry="5" fill="#ff7aa5" opacity=".7"/>
+    <rect x="84" y="40" width="34" height="8" rx="4" fill="#b23a63"/>
+    <circle cx="101" cy="24" r="16" fill="#ffc928" stroke="#e8a800" stroke-width="4"/>
+    <rect x="97" y="15" width="8" height="18" rx="3" fill="#9a6a00"/>
+  </symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <div class="date" id="today"></div>
+      <button class="gear" id="btnGear" type="button" aria-label="Family code and sharing">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+      </button>
+    </div>
+    <div class="kids" id="kids" role="tablist"></div>
+    <h1 id="title">Lincoln's Bank</h1>
+    <div class="hero">
+      <div>
+        <div class="lbl" id="has">Lincoln has</div>
+        <div class="bal" id="bal">$0.00</div>
+        <div class="sub" id="sub">Let's start saving!</div>
+      </div>
+      <svg class="pig" id="pig" viewBox="0 0 200 170" aria-hidden="true"><use href="#pigart"/></svg>
+    </div>
+  </div>
+</header>
+
+<div class="acts">
+  <button class="big add" id="btnAdd" type="button"><span>+</span>Add money</button>
+  <button class="big spend" id="btnSpend" type="button"><span>−</span>Spent money</button>
+</div>
+
+<main>
+  <div class="stats">
+    <div class="stat in"><small>Total added</small><b id="tIn">$0.00</b></div>
+    <div class="stat out"><small>Total spent</small><b id="tOut">$0.00</b></div>
+  </div>
+  <h2>History</h2>
+  <ul class="list" id="list"></ul>
+  <div class="empty" id="empty" hidden>No money yet. Tap <b>Add money</b> to put some in the piggy bank.</div>
+  <p class="note" id="sync"></p>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<form class="sheet add" id="sheet" aria-hidden="true" autocomplete="off">
+  <h3><i id="sIco">+</i><span id="sTitle">Add money</span></h3>
+  <div class="money"><span>$</span><input id="amt" inputmode="decimal" placeholder="0.00" aria-label="Amount"></div>
+  <div class="chips" id="chips"></div>
+  <label class="f" for="what" id="whatLbl">Where it came from (optional)</label>
+  <input class="txt" id="what" maxlength="60" placeholder="Allowance, birthday, chores…">
+  <div class="sugg" id="sugg"></div>
+  <div class="warn" id="warn"></div>
+  <div class="sbtns">
+    <button class="cancel" type="button" id="cancel">Cancel</button>
+    <button class="go" type="submit" id="go" disabled>Add to bank</button>
+  </div>
+</form>
+
+<div class="sheet" id="famSheet" aria-hidden="true">
+  <h3>Share this bank</h3>
+  <p class="help">Anyone with this family code sees the same balances and can add or take out money.</p>
+  <div class="code" id="famCode"></div>
+  <div class="sbtns">
+    <button class="cancel" type="button" id="famClose">Close</button>
+    <button class="go" type="button" id="famCopy">Copy share link</button>
+  </div>
+  <p class="help" id="famLink" style="margin-top:12px;overflow-wrap:anywhere;font-size:14px"></p>
+</div>
+
+<div class="setup" id="setup" hidden>
+  <div class="in">
+    <svg class="pig" viewBox="0 0 200 170" aria-hidden="true"><use href="#pigart"/></svg>
+    <h2>Kids Bank</h2>
+    <p>Lincoln, Leah and Lyla's piggy bank.</p>
+    <button class="start" id="btnStart" type="button">Start our bank</button>
+    <div class="or">Already have a family code?</div>
+    <form class="join" id="joinForm" autocomplete="off">
+      <input id="joinCode" placeholder="Family code" maxlength="20" aria-label="Family code" autocapitalize="characters" spellcheck="false">
+      <button type="submit">Join</button>
+    </form>
+    <div class="err" id="joinErr"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="firebase-config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const KIDS=[
+  {id:'lincoln',name:'Lincoln',color:'#1677ff'},
+  {id:'leah',name:'Leah',color:'#8b4dff'},
+  {id:'lyla',name:'Lyla',color:'#0e9f8e'}
+];
+const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const K_FAM='kidsBank.family', K_KID='kidsBank.kid', K_CACHE='kidsBank.cache.';
+
+let fam=null, kid='lincoln', entries=[], mode='add', openId=null;
+let fb=null, unsub=null, online='off';
+
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const fmt=c=>{const n=Math.abs(c)/100;return (c<0?'−':'')+'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
+const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const cleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const validCode=c=>/^[A-HJ-NP-Z2-9]{12}$/.test(c);
+const showCode=c=>c.slice(0,4)+'-'+c.slice(4,8)+'-'+c.slice(8);
+function makeCode(){const a=new Uint32Array(12);crypto.getRandomValues(a);return Array.from(a,x=>ABC[x%ABC.length]).join('')}
+const kidOf=id=>KIDS.find(k=>k.id===id)||KIDS[0];
+
+/* ---------- saving on this phone ---------- */
+function saveCache(){if(fam)store.set(K_CACHE+fam,JSON.stringify(entries))}
+function loadCache(){entries=[];try{const j=JSON.parse(store.get(K_CACHE+fam)||'[]');if(Array.isArray(j))entries=j.filter(e=>e&&e.id&&e.cents>0)}catch(e){}}
+
+/* ---------- drawing ---------- */
+function dayLabel(ts){
+  const d=new Date(ts),n=new Date();
+  const sd=(a,b)=>a.getFullYear()==b.getFullYear()&&a.getMonth()==b.getMonth()&&a.getDate()==b.getDate();
+  const y=new Date(n);y.setDate(n.getDate()-1);
+  const t=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  if(sd(d,n))return 'Today, '+t;
+  if(sd(d,y))return 'Yesterday, '+t;
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:d.getFullYear()==n.getFullYear()?undefined:'numeric'});
+}
+const balOf=id=>entries.reduce((s,e)=>e.kid===id?s+(e.kind==='add'?e.cents:-e.cents):s,0);
+
+function render(){
+  const k=kidOf(kid);
+  document.documentElement.style.setProperty('--kc',k.color);
+  document.querySelector('meta[name=theme-color]').setAttribute('content',k.color);
+  $('kids').innerHTML=KIDS.map(x=>`<button class="kid${x.id===kid?' on':''}" type="button" role="tab" aria-selected="${x.id===kid}" data-kid="${x.id}"><b>${x.name}</b><small>${fmt(balOf(x.id))}</small></button>`).join('');
+  $('title').textContent=k.name+'’s Bank';
+  $('has').textContent=k.name+' has';
+  const mine=entries.filter(e=>e.kid===kid).sort((a,b)=>b.at-a.at);
+  let bal=0,tin=0,tout=0;
+  for(const e of mine){if(e.kind==='add'){bal+=e.cents;tin+=e.cents}else{bal-=e.cents;tout+=e.cents}}
+  $('bal').textContent=fmt(bal);$('bal').classList.toggle('neg',bal<0);
+  $('tIn').textContent=fmt(tin);$('tOut').textContent=fmt(tout);
+  $('sub').textContent=bal<0?'Uh oh, that’s below zero':bal===0?(mine.length?'Piggy bank is empty':'Let’s start saving!'):bal>=10000?'Wow, that’s a lot of money!':bal>=2000?'Great saving, '+k.name+'!':'Keep saving!';
+  $('empty').hidden=mine.length>0;
+  $('list').innerHTML=mine.map(e=>{
+    const a=e.kind==='add';
+    const label=e.note||(a?'Added money':'Spent money');
+    return `<li><div class="row ${a?'a':'s'}${openId===e.id?' open':''}" data-id="${esc(e.id)}" role="button" tabindex="0">
+      <div class="ico">${a?'+':'−'}</div>
+      <div><div class="what">${esc(label)}</div><div class="when">${esc(dayLabel(e.at))}</div></div>
+      <div class="amt">${a?'+':'−'}${fmt(e.cents)}</div>
+      <div class="rowx"><button class="mini" type="button" data-act="close">Keep</button><button class="mini del" type="button" data-act="del">Delete</button></div>
+    </div></li>`}).join('');
+  const pend=entries.some(e=>e.pending);
+  $('sync').textContent=online==='on'?(pend?'Saving…':'Saved online. Every phone with your family code sees the same balances.')
+    :online==='denied'?'Online save isn’t turned on yet, so this is saved on this phone for now.'
+    :online==='connecting'?'Connecting…':'Saved on this phone. It will sync when you’re back online.';
+  saveCache();
+}
+
+/* ---------- online save (Firebase, same project as Lugnut Lane) ---------- */
+const SDK='https://www.gstatic.com/firebasejs/13.5.0/';
+function toDoc(e){return {kid:e.kid,kind:e.kind,cents:e.cents,note:e.note||'',at:e.at}}
+function startOnline(){
+  const CFG=window.KIDS_BANK_FIREBASE;
+  if(!CFG||!CFG.apiKey){online='off';render();return}
+  online='connecting';render();
+  Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]).then(([A,AU,F])=>{
+    const app=A.initializeApp(CFG,'kids-bank');
+    const auth=AU.getAuth(app);const fs=F.getFirestore(app);
+    return new Promise((res,rej)=>{
+      let done=false;
+      AU.onAuthStateChanged(auth,u=>{if(u&&!done){done=true;res({F,fs})}});
+      AU.signInAnonymously(auth).catch(e=>{if(!done){done=true;rej(e)}});
+      setTimeout(()=>{if(!done){done=true;rej(new Error('timeout'))}},15000);
+    });
+  }).then(b=>{fb=b;listen()}).catch(()=>{online='off';render()});
+}
+function listen(){
+  if(!fb||!fam)return;
+  if(unsub){unsub();unsub=null}
+  const {F,fs}=fb;
+  unsub=F.onSnapshot(F.collection(fs,'banks',fam,'entries'),snap=>{
+    const remote=snap.docs.map(d=>{const v=d.data()||{};return {id:d.id,kid:KIDS.some(k=>k.id===v.kid)?v.kid:'lincoln',kind:v.kind==='spend'?'spend':'add',cents:Math.max(0,Math.round(Number(v.cents)||0)),note:String(v.note||'').slice(0,60),at:Number(v.at)||0}}).filter(x=>x.cents>0);
+    const ids=new Set(remote.map(r=>r.id));
+    const pend=entries.filter(e=>e.pending&&!ids.has(e.id));
+    entries=remote.concat(pend);
+    online='on';render();
+    pend.forEach(pushEntry);
+  },err=>{online=(err&&err.code==='permission-denied')?'denied':'off';render()});
+}
+function pushEntry(e){
+  if(!fb||online!=='on')return;
+  const {F,fs}=fb;
+  F.setDoc(F.doc(fs,'banks',fam,'entries',e.id),toDoc(e)).then(()=>{const x=entries.find(y=>y.id===e.id);if(x){delete x.pending;render()}}).catch(()=>{});
+}
+
+/* ---------- add / spend ---------- */
+function addEntry(e){e.pending=true;entries.push(e);render();pushEntry(e)}
+function removeEntry(id){
+  const e=entries.find(x=>x.id===id);if(!e)return;
+  if(!e.pending&&!(fb&&online==='on')){toast('Can’t delete while offline. Try again in a bit.');return}
+  entries=entries.filter(x=>x.id!==id);openId=null;render();
+  if(fb&&online==='on'){const {F,fs}=fb;F.deleteDoc(F.doc(fs,'banks',fam,'entries',id)).catch(()=>{entries.push(e);render();toast('Couldn’t delete. Try again.')})}
+}
+
+const ADD_SUGG=['Allowance','Chores','Birthday','Gift','Found it'];
+const SPEND_SUGG=['Toy','Candy','Snack','Game','Book'];
+function openSheet(k){
+  mode=k;const name=kidOf(kid).name;
+  const s=$('sheet');s.className='sheet '+k+' on';s.setAttribute('aria-hidden','false');
+  $('scrim').classList.add('on');
+  $('sIco').textContent=k==='add'?'+':'−';
+  $('sTitle').textContent=k==='add'?'Add money for '+name:name+' spent';
+  $('whatLbl').textContent=k==='add'?'Where it came from (optional)':'What was it for?';
+  $('what').placeholder=k==='add'?'Allowance, birthday, chores…':'Toy, candy, game…';
+  $('go').textContent=k==='add'?'Add to bank':'Take out';
+  $('amt').value='';$('what').value='';$('warn').textContent='';
+  $('chips').innerHTML=[1,5,10,20].map(v=>`<button class="chip" type="button" data-v="${v}">$${v}</button>`).join('');
+  $('sugg').innerHTML=(k==='add'?ADD_SUGG:SPEND_SUGG).map(w=>`<button type="button" data-w="${w}">${w}</button>`).join('');
+  check();setTimeout(()=>$('amt').focus(),60);
+}
+function closeSheets(){
+  for(const id of ['sheet','famSheet']){const s=$(id);s.classList.remove('on');s.setAttribute('aria-hidden','true')}
+  $('scrim').classList.remove('on');if(document.activeElement)document.activeElement.blur();
+}
+function cents(){
+  const v=$('amt').value.replace(/[^0-9.]/g,'');
+  if(!v||(v.match(/\./g)||[]).length>1)return 0;
+  const n=Math.round(parseFloat(v)*100);
+  return Number.isFinite(n)&&n>0&&n<=10000000?n:0;
+}
+function check(){
+  const c=cents();$('go').disabled=!c;
+  $('warn').textContent=(mode==='spend'&&c>balOf(kid))?'That’s more than '+kidOf(kid).name+' has right now.':'';
+}
+
+function coinFly(){
+  const pig=$('pig').getBoundingClientRect(),btn=$('btnAdd').getBoundingClientRect();
+  const c=document.createElement('div');c.className='coinfx';c.textContent='$';
+  c.style.left=(btn.left+btn.width/2-17)+'px';c.style.top=btn.top+'px';document.body.appendChild(c);
+  const dx=pig.left+pig.width/2-(btn.left+btn.width/2),dy=pig.top+30-btn.top;
+  const done=()=>{c.remove();const p=$('pig');p.classList.remove('wiggle');void p.getBoundingClientRect();p.classList.add('wiggle')};
+  if(c.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const an=c.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.5}px,${dy-60}px) scale(1.2)`,offset:.6},{transform:`translate(${dx}px,${dy}px) scale(.5)`,opacity:.2}],{duration:700,easing:'ease-in'});
+    an.onfinish=done;
+  }else done();
+}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* ---------- family code ---------- */
+function shareLink(){return location.origin+location.pathname+'#'+fam}
+function useFamily(code){
+  fam=code;store.set(K_FAM,code);
+  if(location.hash.slice(1)!==code)history.replaceState(null,'','#'+code);
+  $('setup').hidden=true;
+  loadCache();openId=null;render();
+  if(fb)listen();else startOnline();
+}
+function openFam(){
+  $('famCode').textContent=showCode(fam);$('famLink').textContent=shareLink();
+  const s=$('famSheet');s.classList.add('on');s.setAttribute('aria-hidden','false');$('scrim').classList.add('on');
+}
+
+/* ---------- events ---------- */
+$('kids').addEventListener('click',e=>{const b=e.target.closest('[data-kid]');if(!b)return;kid=b.dataset.kid;store.set(K_KID,kid);openId=null;render()});
+$('btnAdd').addEventListener('click',()=>openSheet('add'));
+$('btnSpend').addEventListener('click',()=>openSheet('spend'));
+$('btnGear').addEventListener('click',openFam);
+$('cancel').addEventListener('click',closeSheets);
+$('famClose').addEventListener('click',closeSheets);
+$('scrim').addEventListener('click',closeSheets);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
+$('famCopy').addEventListener('click',()=>{
+  const link=shareLink();
+  if(navigator.share){navigator.share({title:'Kids Bank',text:'Our kids bank',url:link}).catch(()=>{});return}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(link).then(()=>toast('Link copied'),()=>toast('Copy the link below'))}else toast('Copy the link below');
+});
+$('amt').addEventListener('input',check);
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;$('amt').value=b.dataset.v;check()});
+$('sugg').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;$('what').value=b.dataset.w;$('what').focus()});
+$('sheet').addEventListener('submit',e=>{
+  e.preventDefault();const c=cents();if(!c)return;const k=mode;
+  addEntry({id:newId(),kid,kind:k,cents:c,note:$('what').value.trim().slice(0,60),at:Date.now()});
+  closeSheets();
+  if(k==='add'){coinFly();toast('Added '+fmt(c)+' for '+kidOf(kid).name+'!')}else toast('Took out '+fmt(c));
+});
+$('list').addEventListener('click',e=>{
+  const act=e.target.closest('[data-act]');const row=e.target.closest('.row');if(!row)return;
+  const id=row.dataset.id;
+  if(act){e.stopPropagation();if(act.dataset.act==='del')removeEntry(id);else{openId=null;render()}return}
+  openId=openId===id?null:id;render();
+});
+$('list').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('row')){e.preventDefault();e.target.click()}});
+$('btnStart').addEventListener('click',()=>{useFamily(makeCode());setTimeout(openFam,400)});
+$('joinForm').addEventListener('submit',e=>{
+  e.preventDefault();const c=cleanCode($('joinCode').value);
+  if(!validCode(c)){$('joinErr').textContent='That code should be 12 letters and numbers.';return}
+  $('joinErr').textContent='';useFamily(c);
+});
+window.addEventListener('hashchange',()=>{const c=cleanCode(location.hash.slice(1));if(validCode(c)&&c!==fam)useFamily(c)});
+
+/* ---------- start ---------- */
+$('today').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+const savedKid=store.get(K_KID);if(KIDS.some(k=>k.id===savedKid))kid=savedKid;
+const fromLink=cleanCode(location.hash.slice(1)), fromPhone=cleanCode(store.get(K_FAM));
+if(validCode(fromLink))useFamily(fromLink);
+else if(validCode(fromPhone))useFamily(fromPhone);
+else{$('setup').hidden=false;render()}
+}
+</script>
+</body>
+</html>
